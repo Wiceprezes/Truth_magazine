@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
+<meta name="theme-color" content="#0d0d1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TRUTH">
+<meta name="description" content="TRUTH Magazine - Interactive 3D Flipbook Reader">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>TRUTH Magazine</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+/* ── Reset & Base ── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+  --bg:        #0d0d1a;
+  --bg2:       #12121f;
+  --surface:   rgba(255,255,255,0.05);
+  --border:    rgba(255,255,255,0.09);
+  --text:      #ffffff;
+  --text2:     rgba(255,255,255,0.55);
+  --accent1:   #6c63ff;
+  --accent2:   #4ecdc4;
+  --bar-h:     54px;
+  --radius:    12px;
+}
+
+html, body {
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Top Bar ── */
+#topbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--bar-h);
+  background: rgba(13,13,26,0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 0.5px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  z-index: 100;
+}
+
+#logo {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 5px;
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-transform: uppercase;
+}
+
+#topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+.icon-btn:active { background: rgba(255,255,255,0.14); }
+
+#upload-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+  border: none;
+  color: #fff;
+  padding: 7px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.3px;
+}
+#upload-chip:active { opacity: 0.85; transform: scale(0.97); }
+#file-input { display: none; }
+
+/* ── Main Stage ── */
+#stage {
+  position: fixed;
+  top: var(--bar-h);
+  bottom: var(--bar-h);
+  left: 0; right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 2000px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+/* soft radial glow behind the book */
+#stage::before {
+  content: '';
+  position: absolute;
+  width: 60vw;
+  height: 60vw;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(108,99,255,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* ── Landing Screen ── */
+#landing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+  padding: 40px 32px;
+  animation: fadeIn 0.5s ease;
+}
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+#landing-cover {
+  width: 130px;
+  height: 170px;
+  background: linear-gradient(145deg, #1e1e3a, #2a2a50);
+  border-radius: 6px 14px 14px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  box-shadow: -4px 4px 20px rgba(0,0,0,0.5), inset -2px 0 0 rgba(255,255,255,0.04);
+}
+
+#landing-cover::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 8px;
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+  border-radius: 6px 0 0 6px;
+}
+
+#landing-cover-text {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+#landing h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+#landing p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text2);
+  max-width: 270px;
+}
+
+#landing-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0;
+  width: 100%;
+  max-width: 270px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text2);
+  text-align: left;
+}
+
+.step-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+#landing-btn {
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+  color: #fff;
+  border: none;
+  padding: 15px 36px;
+  border-radius: 30px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 20px rgba(108,99,255,0.35);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+#landing-btn:active { transform: scale(0.96); box-shadow: 0 2px 10px rgba(108,99,255,0.25); }
+
+/* ── Book Container ── */
+#book-wrap {
+  display: none;
+  position: relative;
+  /* sized by JS after measuring stage */
+}
+
+#book {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(2deg);
+  transition: transform 0.4s ease;
+}
+
+/* Two pages side by side */
+#spread {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  border-radius: 3px 8px 8px 3px;
+  overflow: visible;
+  box-shadow:
+    0 30px 80px rgba(0,0,0,0.7),
+    0 10px 30px rgba(0,0,0,0.5),
+    inset 0 0 0 0.5px rgba(255,255,255,0.05);
+}
+
+.half {
+  width: 50%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  background: #111118;
+  cursor: zoom-in;
+}
+
+#page-left  { border-radius: 3px 0 0 3px; }
+#page-right { border-radius: 0 8px 8px 0; }
+
+.half canvas {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  object-fit: contain;
+}
+
+/* spine shadow */
+#spine {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 3px;
+  height: 100%;
+  transform: translateX(-50%);
+  background: linear-gradient(to right,
+    rgba(0,0,0,0.5) 0%,
+    rgba(80,80,120,0.2) 40%,
+    rgba(80,80,120,0.2) 60%,
+    rgba(0,0,0,0.5) 100%);
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* page edge shadows */
+.edge-shadow-left {
+  position: absolute;
+  left: 0; top: 0;
+  width: 18%;
+  height: 100%;
+  background: linear-gradient(to right, rgba(0,0,0,0.28) 0%, transparent 100%);
+  pointer-events: none;
+  z-index: 3;
+}
+.edge-shadow-right {
+  position: absolute;
+  right: 0; top: 0;
+  width: 18%;
+  height: 100%;
+  background: linear-gradient(to left, rgba(0,0,0,0.28) 0%, transparent 100%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* page stack lines (left side) */
+#page-stack {
+  position: absolute;
+  right: -3px; top: 2%;
+  width: 5px;
+  height: 96%;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255,255,255,0.06) 0px,
+    rgba(255,255,255,0.06) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  border-radius: 0 2px 2px 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* ── Turning Page (3D flip) ── */
+.page-flap {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 50%;
+  transform-style: preserve-3d;
+  z-index: 20;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.page-flap.flip-right {
+  right: 0;
+  transform-origin: left center;
+}
+
+.page-flap.flip-left {
+  left: 0;
+  transform-origin: right center;
+}
+
+.page-flap .face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  background: #111118;
+}
+
+.page-flap .face.back {
+  transform: rotateY(180deg);
+}
+
+.page-flap .face canvas {
+  width: 100%; height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* curl highlight during flip */
+.page-flap .face.front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, transparent 60%, rgba(255,255,255,0.06) 100%);
+  pointer-events: none;
+}
+
+/* ── Bottom Bar ── */
+#bottombar {
+  display: none;
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: var(--bar-h);
+  background: rgba(13,13,26,0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 0.5px solid var(--border);
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 16px;
+  z-index: 100;
+  gap: 5px;
+}
+
+#progress-track {
+  height: 2px;
+  background: rgba(255,255,255,0.07);
+  border-radius: 1px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+#progress-fill {
+  height: 100%;
+  border-radius: 1px;
+  background: linear-gradient(to right, var(--accent1), var(--accent2));
+  width: 0%;
+  transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+
+#controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0;
+}
+
+.nav-btn {
+  width: 40px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  color: var(--text);
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s, transform 0.1s;
+  line-height: 1;
+}
+.nav-btn:active { background: rgba(255,255,255,0.14); transform: scale(0.93); }
+.nav-btn:disabled { opacity: 0.25; cursor: default; }
+
+#page-counter {
+  font-size: 13px;
+  color: var(--text2);
+  letter-spacing: 1px;
+  text-align: center;
+  flex: 1;
+}
+
+#toc-btn, #zoom-out-btn {
+  font-size: 13px;
+  padding: 0 10px;
+}
+
+/* ── Loading Overlay ── */
+#loader {
+  position: fixed;
+  inset: 0;
+  background: rgba(13,13,26,0.9);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  z-index: 200;
+}
+#loader.on { display: flex; }
+
+.spinner-ring {
+  width: 48px; height: 48px;
+  border: 2.5px solid rgba(255,255,255,0.1);
+  border-top-color: var(--accent1);
+  border-right-color: var(--accent2);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+#loader-text {
+  font-size: 14px;
+  color: var(--text2);
+  letter-spacing: 0.5px;
+}
+
+#loader-progress {
+  width: 180px;
+  height: 2px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 1px;
+}
+#loader-fill {
+  height: 100%;
+  background: linear-gradient(to right, var(--accent1), var(--accent2));
+  border-radius: 1px;
+  transition: width 0.3s;
+  width: 0%;
+}
+
+/* ── Fullscreen Modal ── */
+#modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.96);
+  z-index: 300;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+#modal.on { display: flex; }
+
+#modal-inner {
+  position: relative;
+  max-width: 96vw;
+  max-height: 92dvh;
+  overflow: hidden;
+  touch-action: pinch-zoom pan-y;
+}
+#modal-canvas {
+  display: block;
+  max-width: 96vw;
+  max-height: 92dvh;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+#modal-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background: rgba(13,13,26,0.85);
+  backdrop-filter: blur(10px);
+}
+#modal-label { font-size: 13px; color: var(--text2); }
+#modal-close {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+  border: 0.5px solid var(--border);
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── TOC Panel ── */
+#toc-panel {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  background: #16162a;
+  border-top: 0.5px solid var(--border);
+  border-radius: 20px 20px 0 0;
+  z-index: 150;
+  transform: translateY(100%);
+  transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+  max-height: 60dvh;
+  display: flex;
+  flex-direction: column;
+}
+#toc-panel.open { transform: translateY(0); }
+
+#toc-handle {
+  width: 36px; height: 4px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 2px;
+  margin: 12px auto 8px;
+  flex-shrink: 0;
+}
+
+#toc-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text2);
+  text-align: center;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding-bottom: 10px;
+  border-bottom: 0.5px solid var(--border);
+  flex-shrink: 0;
+}
+
+#toc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 14px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.toc-thumb {
+  aspect-ratio: 3/4;
+  background: #1a1a2e;
+  border-radius: 6px;
+  border: 1.5px solid transparent;
+  overflow: hidden;
+  cursor: pointer;
+  position: relative;
+  transition: border-color 0.2s, transform 0.15s;
+}
+.toc-thumb:active { transform: scale(0.95); }
+.toc-thumb.active { border-color: var(--accent1); }
+.toc-thumb canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+.toc-num {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  text-align: center;
+  font-size: 10px;
+  color: var(--text2);
+  padding: 3px;
+  background: rgba(0,0,0,0.5);
+}
+
+/* ── Zoom hint ── */
+#zoom-hint {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.55);
+  color: rgba(255,255,255,0.65);
+  font-size: 11px;
+  padding: 5px 12px;
+  border-radius: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  white-space: nowrap;
+  z-index: 50;
+}
+#zoom-hint.show { opacity: 1; }
+
+/* ── Swipe Arrows ── */
+.arrow-zone {
+  position: absolute;
+  top: 0;
+  width: 22%;
+  height: 100%;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.arrow-zone:hover { opacity: 1; }
+#arrow-left  { left: 0; }
+#arrow-right { right: 0; }
+
+.arrow-circle {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.4);
+  border: 0.5px solid rgba(255,255,255,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: rgba(255,255,255,0.7);
+  cursor: pointer;
+}
+.arrow-circle:active { background: rgba(0,0,0,0.65); }
+
+/* ── Tablet landscape (big spread) ── */
+@media (min-width: 600px) {
+  #toc-grid { grid-template-columns: repeat(5, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div id="logo">TRUTH</div>
+  <div id="topbar-right">
+    <button class="icon-btn" id="toc-toggle" title="Spis treści" style="display:none">☰</button>
+    <button id="upload-chip" onclick="document.getElementById('file-input').click()">
+      📂 Wczytaj PDF
+    </button>
+    <input type="file" id="file-input" accept=".pdf">
+  </div>
+</div>
+
+<!-- STAGE -->
+<div id="stage">
+
+  <!-- Landing -->
+  <div id="landing">
+    <div id="landing-cover">
+      <div id="landing-cover-text">TRUTH</div>
+    </div>
+    <h2>Magazine Reader</h2>
+    <p>3D flipbook z efektem prawdziwego magazynu</p>
+    <div id="landing-steps">
+      <div class="step"><div class="step-icon">📂</div> Wczytaj plik PDF z urządzenia</div>
+      <div class="step"><div class="step-icon">👆</div> Swipe lub dotknij strzałek</div>
+      <div class="step"><div class="step-icon">🔍</div> Dotknij strony aby powiększyć</div>
+    </div>
+    <button id="landing-btn" onclick="document.getElementById('file-input').click()">
+      Wybierz PDF
+    </button>
+  </div>
+
+  <!-- Book -->
+  <div id="book-wrap">
+    <div id="book">
+      <div id="spread">
+        <div class="half" id="page-left"></div>
+        <div id="spine"></div>
+        <div class="half" id="page-right"></div>
+        <div class="edge-shadow-left"></div>
+        <div class="edge-shadow-right"></div>
+        <div id="page-stack"></div>
+      </div>
+    </div>
+    <div id="zoom-hint">Dotknij strony — powiększenie 🔍</div>
+    <div class="arrow-zone" id="arrow-left" onclick="turnPage(-1)"><div class="arrow-circle">‹</div></div>
+    <div class="arrow-zone" id="arrow-right" onclick="turnPage(1)"><div class="arrow-circle">›</div></div>
+  </div>
+
+</div>
+
+<!-- BOTTOM BAR -->
+<div id="bottombar">
+  <div id="progress-track" onclick="onProgressClick(event)">
+    <div id="progress-fill"></div>
+  </div>
+  <div id="controls">
+    <button class="nav-btn" id="btn-prev" onclick="turnPage(-1)" disabled>‹</button>
+    <div id="page-counter">1 / 1</div>
+    <button class="nav-btn" id="btn-next" onclick="turnPage(1)" disabled>›</button>
+  </div>
+</div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="spinner-ring"></div>
+  <div id="loader-text">Wczytuję PDF…</div>
+  <div id="loader-progress"><div id="loader-fill"></div></div>
+</div>
+
+<!-- FULLSCREEN MODAL -->
+<div id="modal">
+  <div id="modal-bar">
+    <span id="modal-label">Strona</span>
+    <button id="modal-close" onclick="closeModal()">✕</button>
+  </div>
+  <div id="modal-inner">
+    <canvas id="modal-canvas"></canvas>
+  </div>
+</div>
+
+<!-- TOC PANEL -->
+<div id="toc-panel">
+  <div id="toc-handle"></div>
+  <div id="toc-title">Strony</div>
+  <div id="toc-grid"></div>
+</div>
+<div id="toc-overlay" style="display:none;position:fixed;inset:0;z-index:140;" onclick="closeToc()"></div>
+
+<script>
+// ── PDF.js setup ──
+const pdfjsLib = window['pdfjs-dist/build/pdf'];
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ── State ──
+let pdfDoc      = null;
+let totalPages  = 0;
+let curSpread   = 0;          // 0-based spread index
+let isAnimating = false;
+let cache       = {};         // pageNum → HTMLCanvasElement
+let thumbCache  = {};
+
+// ── DOM refs ──
+const stage      = document.getElementById('stage');
+const landing    = document.getElementById('landing');
+const bookWrap   = document.getElementById('book-wrap');
+const book       = document.getElementById('book');
+const spread     = document.getElementById('spread');
+const pageLeft   = document.getElementById('page-left');
+const pageRight  = document.getElementById('page-right');
+const bottombar  = document.getElementById('bottombar');
+const progressFill = document.getElementById('progress-fill');
+const loaderEl   = document.getElementById('loader');
+const loaderText = document.getElementById('loader-text');
+const loaderFill = document.getElementById('loader-fill');
+const pageCounter = document.getElementById('page-counter');
+const btnPrev    = document.getElementById('btn-prev');
+const btnNext    = document.getElementById('btn-next');
+const tocPanel   = document.getElementById('toc-panel');
+const tocGrid    = document.getElementById('toc-grid');
+const tocToggle  = document.getElementById('toc-toggle');
+const tocOverlay = document.getElementById('toc-overlay');
+const zoomHint   = document.getElementById('zoom-hint');
+
+// ── File input ──
+document.getElementById('file-input').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (f) await loadPDF(f);
+  e.target.value = '';
+});
+
+// ── Load PDF ──
+async function loadPDF(file) {
+  cache = {}; thumbCache = {};
+  showLoader('Wczytuję PDF…', 0);
+
+  const buf = await file.arrayBuffer();
+  pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+  totalPages = pdfDoc.numPages;
+  curSpread  = 0;
+
+  showLoader('Renderuję okładkę…', 10);
+  await renderPageHQ(1);
+  if (totalPages > 1) await renderPageHQ(2);
+
+  hideLoader();
+  showBook();
+  await displaySpread(0);
+  showZoomHint();
+  buildToc();
+  prefetch(1);
+}
+
+// ── Render page at HQ ──
+async function renderPageHQ(n) {
+  if (cache[n]) return cache[n];
+  const page = await pdfDoc.getPage(n);
+  const scale = Math.min(window.devicePixelRatio * 1.4, 3);
+  const vp = page.getViewport({ scale });
+  const c = document.createElement('canvas');
+  c.width  = vp.width;
+  c.height = vp.height;
+  const ctx = c.getContext('2d', { alpha: false });
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  cache[n] = c;
+  return c;
+}
+
+// ── Render page at thumb quality ──
+async function renderPageThumb(n) {
+  if (thumbCache[n]) return thumbCache[n];
+  const page = await pdfDoc.getPage(n);
+  const vp = page.getViewport({ scale: 0.4 });
+  const c = document.createElement('canvas');
+  c.width  = vp.width;
+  c.height = vp.height;
+  const ctx = c.getContext('2d', { alpha: false });
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  thumbCache[n] = c;
+  return c;
+}
+
+// ── Show book ──
+function showBook() {
+  landing.style.display = 'none';
+  // size the book
+  const S = sizeBook();
+  bookWrap.style.width  = S.w + 'px';
+  bookWrap.style.height = S.h + 'px';
+  bookWrap.style.display = 'block';
+  book.style.width  = '100%';
+  book.style.height = '100%';
+  spread.style.width  = '100%';
+  spread.style.height = '100%';
+  bottombar.style.display = 'flex';
+  tocToggle.style.display = 'flex';
+}
+
+function sizeBook() {
+  const sw = stage.clientWidth  - 20;
+  const sh = stage.clientHeight - 20;
+  // aspect ~1:√2 per page, two pages = 2:√2 spread
+  const aspect = (2 / 1.414);
+  let w = sw, h = sw / aspect;
+  if (h > sh) { h = sh; w = h * aspect; }
+  return { w: Math.floor(w), h: Math.floor(h) };
+}
+
+// ── Display spread ──
+async function displaySpread(idx) {
+  const { L, R } = getSpreadPages(idx);
+
+  pageLeft.innerHTML  = '';
+  pageRight.innerHTML = '';
+
+  if (L) {
+    const c = await renderPageHQ(L);
+    placeCanvas(pageLeft, c);
+    pageLeft.onclick  = () => openModal(L);
+    pageLeft.style.background = '#fff';
+  } else {
+    pageLeft.style.background  = '#0a0a12';
+    pageLeft.onclick = null;
+  }
+
+  if (R) {
+    const c = await renderPageHQ(R);
+    placeCanvas(pageRight, c);
+    pageRight.onclick = () => openModal(R);
+    pageRight.style.background = '#fff';
+  } else {
+    pageRight.style.background = '#0a0a12';
+    pageRight.onclick = null;
+  }
+
+  updateUI(idx);
+}
+
+function placeCanvas(container, src) {
+  const c = src.cloneNode(true);
+  c.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;';
+  container.appendChild(c);
+}
+
+// ── Spread pages helper ──
+function getSpreadPages(idx) {
+  // spread 0 → pages 1 (cover)
+  // spread 1 → pages 2-3
+  if (idx === 0) return { L: null, R: 1 };
+  const L = idx * 2;       // 2, 4, 6…
+  const R = idx * 2 + 1;   // 3, 5, 7…
+  return {
+    L: L <= totalPages ? L : null,
+    R: R <= totalPages ? R : null
+  };
+}
+
+function totalSpreads() {
+  if (totalPages <= 1) return 1;
+  return 1 + Math.ceil((totalPages - 1) / 2);
+}
+
+// ── Update UI ──
+function updateUI(idx) {
+  const ts = totalSpreads();
+  const { L, R } = getSpreadPages(idx);
+  const leftNum  = L || '—';
+  const rightNum = R || '—';
+  pageCounter.textContent = L
+    ? `${L}–${R || L} / ${totalPages}`
+    : `1 / ${totalPages}`;
+  progressFill.style.width = ((idx + 1) / ts * 100) + '%';
+  btnPrev.disabled = idx === 0;
+  btnNext.disabled = idx >= ts - 1;
+
+  // TOC highlight
+  document.querySelectorAll('.toc-thumb').forEach(el => {
+    const p = +el.dataset.page;
+    el.classList.toggle('active', p === L || p === R);
+  });
+}
+
+// ── Prefetch ──
+async function prefetch(spreadIdx) {
+  for (let d = 1; d <= 3; d++) {
+    const { L, R } = getSpreadPages(spreadIdx + d);
+    if (L) renderPageHQ(L).catch(() => {});
+    if (R) renderPageHQ(R).catch(() => {});
+    if (spreadIdx - d >= 0) {
+      const { L: PL, R: PR } = getSpreadPages(spreadIdx - d);
+      if (PL) renderPageHQ(PL).catch(() => {});
+      if (PR) renderPageHQ(PR).catch(() => {});
+    }
+  }
+}
+
+// ── 3D Turn ──
+async function turnPage(dir) {
+  if (isAnimating || !pdfDoc) return;
+  const ts = totalSpreads();
+  const next = curSpread + dir;
+  if (next < 0 || next >= ts) return;
+
+  isAnimating = true;
+
+  // Pre-render next spread pages
+  const { L, R } = getSpreadPages(next);
+  if (L) await renderPageHQ(L).catch(() => {});
+  if (R) await renderPageHQ(R).catch(() => {});
+
+  const forward = dir > 0;
+
+  // Create flap element
+  const flap = document.createElement('div');
+  flap.className = `page-flap ${forward ? 'flip-right' : 'flip-left'}`;
+
+  const front = document.createElement('div');
+  front.className = 'face front';
+  const back  = document.createElement('div');
+  back.className  = 'face back';
+  flap.appendChild(front);
+  flap.appendChild(back);
+
+  // Fill faces
+  const { L: cL, R: cR } = getSpreadPages(curSpread);
+
+  if (forward) {
+    // Front = current right page; Back = next left page
+    if (cR && cache[cR]) { const c = cache[cR].cloneNode(true); c.style.cssText='width:100%;height:100%;object-fit:contain;display:block;'; front.appendChild(c); }
+    if (L  && cache[L])  { const c = cache[L].cloneNode(true);  c.style.cssText='width:100%;height:100%;object-fit:contain;display:block;'; back.appendChild(c); }
+  } else {
+    // Front = current left page; Back = next right page
+    if (cL && cache[cL]) { const c = cache[cL].cloneNode(true); c.style.cssText='width:100%;height:100%;object-fit:contain;display:block;'; front.appendChild(c); }
+    if (R  && cache[R])  { const c = cache[R].cloneNode(true);  c.style.cssText='width:100%;height:100%;object-fit:contain;display:block;'; back.appendChild(c); }
+  }
+
+  flap.style.cssText += `
+    height:100%;
+    box-shadow: ${forward ? '-6px' : '6px'} 0 20px rgba(0,0,0,0.45);
+    border-radius: ${forward ? '0 8px 8px 0' : '3px 0 0 3px'};
+  `;
+  spread.appendChild(flap);
+
+  // Force reflow
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+  const duration = 600;
+  flap.style.transition = `transform ${duration}ms cubic-bezier(0.645,0.045,0.355,1)`;
+  flap.style.transform  = forward ? 'rotateY(-180deg)' : 'rotateY(180deg)';
+
+  setTimeout(async () => {
+    curSpread = next;
+    await displaySpread(curSpread);
+    spread.removeChild(flap);
+    isAnimating = false;
+    prefetch(curSpread);
+  }, duration + 30);
+}
+
+// ── Progress bar click ──
+function onProgressClick(e) {
+  if (!pdfDoc) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const ratio = (e.clientX - rect.left) / rect.width;
+  const target = Math.floor(ratio * totalSpreads());
+  goToSpread(Math.max(0, Math.min(target, totalSpreads() - 1)));
+}
+
+async function goToSpread(idx) {
+  if (isAnimating || idx === curSpread) return;
+  curSpread = idx;
+  await displaySpread(idx);
+  prefetch(idx);
+}
+
+// ── TOC ──
+async function buildToc() {
+  tocGrid.innerHTML = '';
+  for (let i = 1; i <= totalPages; i++) {
+    const wrap = document.createElement('div');
+    wrap.className = 'toc-thumb';
+    wrap.dataset.page = i;
+    const num = document.createElement('div');
+    num.className = 'toc-num';
+    num.textContent = i;
+    wrap.appendChild(num);
+    wrap.onclick = () => { goToSpreadForPage(i); closeToc(); };
+    tocGrid.appendChild(wrap);
+    // lazy render thumbs
+    renderPageThumb(i).then(c => {
+      const cl = c.cloneNode(true);
+      cl.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;';
+      wrap.insertBefore(cl, num);
+    }).catch(() => {});
+  }
+}
+
+function goToSpreadForPage(pageNum) {
+  if (pageNum === 1) { goToSpread(0); return; }
+  const spreadIdx = Math.ceil((pageNum - 1) / 2);
+  goToSpread(Math.min(spreadIdx, totalSpreads() - 1));
+}
+
+tocToggle.onclick = () => {
+  const open = tocPanel.classList.toggle('open');
+  tocOverlay.style.display = open ? 'block' : 'none';
+};
+
+function closeToc() {
+  tocPanel.classList.remove('open');
+  tocOverlay.style.display = 'none';
+}
+
+// ── Modal ──
+async function openModal(pageNum) {
+  const modal = document.getElementById('modal');
+  const mc    = document.getElementById('modal-canvas');
+  document.getElementById('modal-label').textContent = `Strona ${pageNum}`;
+  modal.classList.add('on');
+
+  const src = await renderPageHQ(pageNum);
+  const ctx = mc.getContext('2d', { alpha: false });
+  mc.width  = src.width;
+  mc.height = src.height;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, mc.width, mc.height);
+  ctx.drawImage(src, 0, 0);
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('on');
+}
+
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+
+// ── Loader ──
+function showLoader(msg, pct) {
+  loaderEl.classList.add('on');
+  loaderText.textContent = msg;
+  loaderFill.style.width = pct + '%';
+}
+function hideLoader() { loaderEl.classList.remove('on'); }
+
+// ── Zoom hint ──
+function showZoomHint() {
+  zoomHint.classList.add('show');
+  setTimeout(() => zoomHint.classList.remove('show'), 3000);
+}
+
+// ── Touch/swipe ──
+let tx0 = 0, ty0 = 0, moved = false;
+stage.addEventListener('touchstart', e => {
+  tx0 = e.touches[0].clientX;
+  ty0 = e.touches[0].clientY;
+  moved = false;
+}, { passive: true });
+
+stage.addEventListener('touchmove', e => {
+  if (Math.abs(e.touches[0].clientX - tx0) > 6 ||
+      Math.abs(e.touches[0].clientY - ty0) > 6) moved = true;
+}, { passive: true });
+
+stage.addEventListener('touchend', e => {
+  if (!pdfDoc || !moved) return;
+  const dx = e.changedTouches[0].clientX - tx0;
+  const dy = Math.abs(e.changedTouches[0].clientY - ty0);
+  if (dy > 70 || Math.abs(dx) < 45) return;
+  dx < 0 ? turnPage(1) : turnPage(-1);
+}, { passive: true });
+
+// ── Keyboard ──
+document.addEventListener('keydown', e => {
+  switch (e.key) {
+    case 'ArrowRight':
+    case 'ArrowDown':
+    case ' ':
+      e.preventDefault(); turnPage(1); break;
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      e.preventDefault(); turnPage(-1); break;
+    case 'Escape': closeModal(); closeToc(); break;
+  }
+});
+
+// ── Resize ──
+window.addEventListener('resize', () => {
+  if (!pdfDoc) return;
+  const S = sizeBook();
+  bookWrap.style.width  = S.w + 'px';
+  bookWrap.style.height = S.h + 'px';
+});
+
+// ── Service Worker registration ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
